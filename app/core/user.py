@@ -1,3 +1,4 @@
+from http import HTTPStatus
 from typing import Optional
 
 from fastapi import Depends, HTTPException, Request
@@ -10,12 +11,14 @@ from fastapi_users.authentication import (
 from fastapi_users.db import SQLAlchemyUserDatabase
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants import (
+    JWT_LIFETIME_SECONDS,
+    MIN_PASSWORD_LENGTH,
+    PASSWORD_TOO_SHORT,
+)
+from app.core.config import settings
 from app.core.db import get_async_session
 from app.models.user import User
-from app.schemas.user import UserCreate
-
-# Секретный ключ для JWT (в реальном проекте бери из .env)
-SECRET = "SECRET_KEY_FOR_QRKOT"
 
 
 async def get_user_db(session: AsyncSession = Depends(get_async_session)):
@@ -23,8 +26,8 @@ async def get_user_db(session: AsyncSession = Depends(get_async_session)):
 
 
 class UserManager(IntegerIDMixin, BaseUserManager[User, int]):
-    reset_password_token_secret = SECRET
-    verification_token_secret = SECRET
+    reset_password_token_secret = settings.secret_key
+    verification_token_secret = settings.secret_key
 
     async def on_after_register(
         self, user: User, request: Optional[Request] = None
@@ -34,12 +37,12 @@ class UserManager(IntegerIDMixin, BaseUserManager[User, int]):
     async def validate_password(
         self,
         password: str,
-        user: UserCreate | User,
+        user: User,
     ) -> None:
-        if len(password) < 3:
+        if len(password) < MIN_PASSWORD_LENGTH:
             raise HTTPException(
-                status_code=400,
-                detail="Пароль должен содержать не менее 3 символов",
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail=PASSWORD_TOO_SHORT,
             )
 
 
@@ -49,12 +52,14 @@ async def get_user_manager(
     yield UserManager(user_db)
 
 
-# Настройка JWT (Bearer Transport)
 bearer_transport = BearerTransport(tokenUrl="auth/jwt/login")
 
 
 def get_jwt_strategy() -> JWTStrategy:
-    return JWTStrategy(secret=SECRET, lifetime_seconds=3600)
+    return JWTStrategy(
+        secret=settings.secret_key,
+        lifetime_seconds=JWT_LIFETIME_SECONDS,
+    )
 
 
 auth_backend = AuthenticationBackend(
@@ -65,6 +70,5 @@ auth_backend = AuthenticationBackend(
 
 fastapi_users = FastAPIUsers[User, int](get_user_manager, [auth_backend])
 
-# Зависимости, которые ждут тесты!
 current_user = fastapi_users.current_user()
 current_superuser = fastapi_users.current_user(active=True, superuser=True)

@@ -11,4 +11,4 @@ class Donation(AbstractBaseModel, Base):
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)
 
-    user: Mapped['User'] = relationship('User')
+    user: Mapped['User'] = relationship('User')  # noqa: F821

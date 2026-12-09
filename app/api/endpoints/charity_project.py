@@ -1,9 +1,18 @@
 from datetime import datetime
+from http import HTTPStatus
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.api.validators import (
     check_charity_project_exists,
     check_name_duplicate,
+)
+from app.constants import (
+    MIN_INVESTED_AMOUNT_TO_DELETE,
+    PROJECT_CLOSED,
+    PROJECT_FULL_AMOUNT_LESS,
+    PROJECT_INVESTED_CANNOT_DELETE,
 )
 from app.core.db import get_async_session
 from app.core.user import current_superuser
@@ -28,7 +37,6 @@ router = APIRouter()
 async def get_all_charity_projects(
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Возвращает список всех проектов."""
     return await charity_project_crud.get_multi(session)
 
 
@@ -43,21 +51,18 @@ async def create_charity_project(
     project_in: CharityProjectCreate,
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Создает новый целевой проект и распределяет свободные инвестиции."""
     await check_name_duplicate(project_in.name, session)
 
-    # Создаём проект
     new_project_data = project_in.model_dump()
     new_project = CharityProject(**new_project_data)
     session.add(new_project)
     await session.flush()
 
-    # Запускаем распределение инвестиций
     await invest(session)
 
-    # Коммитим создание проекта + инвестиции
     await session.commit()
     await session.refresh(new_project)
+
     return new_project
 
 
@@ -73,27 +78,24 @@ async def update_charity_project(
     obj_in: CharityProjectUpdate,
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Обновление проекта"""
     project = await check_charity_project_exists(project_id, session)
 
     if project.fully_invested:
         raise HTTPException(
-            status_code=400,
-            detail='Закрытый проект нельзя редактировать!',
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail=PROJECT_CLOSED,
         )
 
     if obj_in.name is not None:
         await check_name_duplicate(obj_in.name, session)
 
-    # Проверка: нельзя установить требуемую сумму меньше уже вложенной
     if obj_in.full_amount is not None:
         if obj_in.full_amount < project.invested_amount:
             raise HTTPException(
-                status_code=400,
-                detail='Нельзя установить требуемую сумму'
-                'меньше уже вложенной суммы.',
+                status_code=HTTPStatus.BAD_REQUEST,
+                detail=PROJECT_FULL_AMOUNT_LESS,
             )
-        # Если сумма стала равна вложенной — закрываем проект
+
         if obj_in.full_amount == project.invested_amount:
             project.fully_invested = True
             project.close_date = datetime.now()
@@ -115,13 +117,12 @@ async def delete_charity_project(
     project_id: int,
     session: AsyncSession = Depends(get_async_session),
 ):
-    """Удаляет проект. (за исключением того, где инвестированы средства)"""
     project = await check_charity_project_exists(project_id, session)
 
-    if project.invested_amount > 0:
+    if project.invested_amount >= MIN_INVESTED_AMOUNT_TO_DELETE:
         raise HTTPException(
-            status_code=400,
-            detail='В проект были внесены средства, не подлежит удалению!',
+            status_code=HTTPStatus.BAD_REQUEST,
+            detail=PROJECT_INVESTED_CANNOT_DELETE,
         )
 
     return await charity_project_crud.remove(project, session)
