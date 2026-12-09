@@ -22,5 +22,6 @@ class DonationFullInfoDB(DonationDB):
     invested_amount: int
     fully_invested: bool
     close_date: Optional[datetime] = None
+    user_id: int  # <-- Добавили поле, которое ждут тесты
 
     model_config = ConfigDict(from_attributes=True, extra='forbid')
