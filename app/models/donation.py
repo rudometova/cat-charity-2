@@ -9,7 +9,6 @@ class Donation(AbstractBaseModel, Base):
     __tablename__ = 'donation'
 
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # Добавляем внешний ключ
     user_id: Mapped[int] = mapped_column(ForeignKey('user.id'), nullable=False)
 
     user: Mapped['User'] = relationship('User')

@@ -64,6 +64,6 @@ async def invest(session: AsyncSession) -> None:
             donation.close_date = datetime.now()
             donation_idx += 1  # Переходим к следующему пожертвованию
 
-        # Сохраняем изменения в объектах (без commit, чтобы всё было в одной транзакции)
+        # Сохраняем изменения в объектах
         session.add(project)
         session.add(donation)

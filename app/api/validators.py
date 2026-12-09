@@ -1,5 +1,4 @@
 from fastapi import HTTPException
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.charity_project import CharityProject
@@ -10,8 +9,10 @@ async def check_name_duplicate(
     project_name: str,
     session: AsyncSession,
 ) -> None:
-    """Проверяет, что имя проекта уникально."""
-    project_id = await charity_project_crud.get_project_id_by_name(project_name, session)
+    """Проверка: имя проекта уникально."""
+    project_id = await charity_project_crud.get_project_id_by_name(
+        project_name, session
+    )
     if project_id is not None:
         raise HTTPException(
             status_code=400,
@@ -23,7 +24,7 @@ async def check_charity_project_exists(
     project_id: int,
     session: AsyncSession,
 ) -> CharityProject:
-    """Проверяет, что проект существует."""
+    """Проверка: проект существует."""
     project = await charity_project_crud.get(project_id, session)
     if project is None:
         raise HTTPException(

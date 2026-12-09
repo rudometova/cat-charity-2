@@ -19,9 +19,11 @@ class CRUDCharityProject(
         project_name: str,
         session: AsyncSession,
     ) -> Optional[int]:
-        """Возвращает ID проекта по его имени."""
+        """Возвращает ID проекта"""
         db_project_id = await session.execute(
-            select(CharityProject.id).where(CharityProject.name == project_name)
+            select(CharityProject.id).where(
+                CharityProject.name == project_name
+            )
         )
         return db_project_id.scalars().first()
 

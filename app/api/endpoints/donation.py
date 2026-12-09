@@ -29,16 +29,15 @@ async def create_donation(
     # Преобразуем схему в словарь и добавляем user_id
     donation_data = donation_in.model_dump()
     donation_data['user_id'] = user.id
-    
-    # Создаем объект модели напрямую (чтобы не коммитить до invest)
+    # Создаем объект модели напрямую
     new_donation = donation_crud.model(**donation_data)
     session.add(new_donation)
-    await session.flush()  # Получаем ID
+    await session.flush()
 
     # Запускаем распределение инвестиций
     await invest(session)
 
-    # Коммитим всё вместе
+    # Коммит
     await session.commit()
     await session.refresh(new_donation)
 
@@ -55,10 +54,9 @@ async def get_my_donations(
     user: User = Depends(current_user),
 ):
     """Возвращает список пожертвований текущего пользователя."""
-    # Используем фильтрацию по user_id
+    # Фильтр по user_id
     from sqlalchemy import select
     from app.models.donation import Donation
-    
     donations = await session.execute(
         select(Donation).where(Donation.user_id == user.id)
     )

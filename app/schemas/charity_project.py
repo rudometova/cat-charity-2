@@ -11,16 +11,13 @@ class CharityProjectBase(BaseModel):
 
 
 class CharityProjectCreate(CharityProjectBase):
-    # При создании все поля обязательны
     name: str = Field(..., min_length=5, max_length=100)
     description: str = Field(..., min_length=10)
     full_amount: PositiveInt
-
     model_config = ConfigDict(extra='forbid')
 
 
 class CharityProjectUpdate(CharityProjectBase):
-    # При обновлении все поля опциональны, но запрещены лишние
     model_config = ConfigDict(extra='forbid')
 
 
@@ -30,5 +27,4 @@ class CharityProjectDB(CharityProjectCreate):
     fully_invested: bool
     create_date: datetime
     close_date: Optional[datetime] = None
-
     model_config = ConfigDict(from_attributes=True, extra='forbid')
