@@ -1,7 +1,10 @@
 from fastapi import APIRouter
-# Импортируем роутеры (пока только auth)
-from app.api.endpoints import auth
+from app.api.endpoints import auth, charity_project
 
 main_router = APIRouter()
 main_router.include_router(auth.router, prefix="/auth", tags=["auth"])
-# Позже добавим сюда charity_project и donation
+main_router.include_router(
+    charity_project.router,
+    prefix="/charity_project",
+    tags=["charity_projects"],
+)

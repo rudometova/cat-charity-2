@@ -66,4 +66,4 @@ async def invest(session: AsyncSession) -> None:
 
         # Сохраняем изменения в объектах (без commit, чтобы всё было в одной транзакции)
         session.add(project)
-        session.add(donatiohu uyymu mm m nmn mnnmb тимм ап оооооооаопапо
+        session.add(donation)
